@@ -351,6 +351,15 @@ export const hrisApi = {
   createLateExcuse: (data)     => api.post('/hris/late-excuse', data).then(r => r.data),
   reviewLateExcuse: (id, data) => api.patch(`/hris/late-excuse/${id}/review`, data).then(r => r.data),
   cancelLateExcuse: (id)       => api.patch(`/hris/late-excuse/${id}/cancel`).then(r => r.data),
+  attendanceCorrectionList:   (params)   => api.get('/hris/attendance-corrections', { params }).then(r => r.data),
+  createAttendanceCorrection: ({ proof, ...fields }) => {
+    const fd = new FormData()
+    Object.entries(fields).forEach(([k, v]) => { if (v) fd.append(k, v) })
+    if (proof) fd.append('proof', proof)
+    return api.post('/hris/attendance-corrections', fd).then(r => r.data)
+  },
+  reviewAttendanceCorrection: (id, data) => api.patch(`/hris/attendance-corrections/${id}/review`, data).then(r => r.data),
+  cancelAttendanceCorrection: (id)       => api.patch(`/hris/attendance-corrections/${id}/cancel`).then(r => r.data),
 
   sickLeaveList:   (params)      => api.get('/hris/sick-leave', { params }).then(r => r.data),
   createSickLeave: ({ reason, proof }) => {

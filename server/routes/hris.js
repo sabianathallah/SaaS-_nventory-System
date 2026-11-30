@@ -13,6 +13,7 @@ const OfficeLocationController = require('../controllers/officeLocationControlle
 const HrisReportController = require('../controllers/hrisReportController');
 const WfaController = require('../controllers/wfaController');
 const LateExcuseController = require('../controllers/lateExcuseController');
+const AttendanceCorrectionController = require('../controllers/attendanceCorrectionController');
 const SickLeaveController = require('../controllers/sickLeaveController');
 const SalaryProfileController = require('../controllers/salaryProfileController');
 const PayslipController = require('../controllers/payslipController');
@@ -47,6 +48,12 @@ router.get('/late-excuse',       LateExcuseController.list);
 router.post('/late-excuse',      requireCompany, LateExcuseController.create);
 router.patch('/late-excuse/:id/review', requirePermission('hris.attendance.review'), LateExcuseController.review);
 router.patch('/late-excuse/:id/cancel', LateExcuseController.cancel);
+
+// ── Koreksi Absen (hari yang sudah lewat, wajib bukti, approval oleh orang lain) ─
+router.get('/attendance-corrections',       AttendanceCorrectionController.list);
+router.post('/attendance-corrections',      requireCompany, uploadSingle('proof', 'saas-inventory/attendance-correction'), AttendanceCorrectionController.create);
+router.patch('/attendance-corrections/:id/review', requirePermission('hris.attendance.review'), AttendanceCorrectionController.review);
+router.patch('/attendance-corrections/:id/cancel', AttendanceCorrectionController.cancel);
 
 // ── Izin Sakit (laporan sakit hari itu juga, surat sakit opsional/menyusul) ───
 router.get('/sick-leave',       SickLeaveController.list);

@@ -1,9 +1,10 @@
 import { useSearchParams } from 'react-router-dom'
-import { FileText, Laptop, AlarmClock, Thermometer } from 'lucide-react'
+import { FileText, Laptop, AlarmClock, Thermometer, History } from 'lucide-react'
 import Leave from './Leave'
 import Wfa from './Wfa'
 import LateExcuse from './LateExcuse'
 import SickLeave from './SickLeave'
+import AttendanceCorrection from './AttendanceCorrection'
 
 // Hub "Pengajuan" — gabungan Cuti, WFA, dan Izin Telat jadi satu halaman
 // dengan tab, mengikuti pola yang sama seperti "Pengajuan Stok" di module
@@ -17,6 +18,7 @@ const TABS = [
   { value: 'wfa',  label: 'WFA',  icon: Laptop,   Component: Wfa },
   { value: 'izin-telat', label: 'Izin Telat', icon: AlarmClock, Component: LateExcuse },
   { value: 'izin-sakit', label: 'Izin Sakit', icon: Thermometer, Component: SickLeave },
+  { value: 'koreksi-absen', label: 'Koreksi Absen', icon: History, Component: AttendanceCorrection },
 ]
 
 export default function Requests() {
