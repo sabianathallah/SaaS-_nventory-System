@@ -10,8 +10,10 @@ const STATUS_COLOR = { PENDING: 'badge-amber', APPROVED: 'badge-green', REJECTED
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
 const fmtTime = (d) => d ? new Date(d).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' }) : '—'
 
-const EMPTY_FORM = { date: '', checkInTime: '', checkOutTime: '', reason: '', evidence: '' }
+const EMPTY_FORM = { date: '', checkInTime: '', checkOutTime: '', checkOutNextDay: false, reason: '', evidence: '' }
 const MAX_DAYS_BACK = 31
+
+const jakartaDay = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d))
 
 function jakartaDate(offsetDays = 0) {
   const d = new Date(Date.now() + offsetDays * 86400000)
@@ -93,6 +95,10 @@ export default function AttendanceCorrection() {
           <div>
             <label className="label">Jam Pulang Sebenarnya (opsional)</label>
             <input type="time" className="input" value={form.checkOutTime} onChange={set('checkOutTime')} />
+            <label className="flex items-center gap-1.5 mt-1.5 text-xs text-slate-500">
+              <input type="checkbox" checked={form.checkOutNextDay} onChange={e => setForm(f => ({ ...f, checkOutNextDay: e.target.checked }))} />
+              Pulang keesokan harinya (lewat tengah malam)
+            </label>
           </div>
           <div className="sm:col-span-3">
             <label className="label">Alasan</label>
@@ -145,7 +151,10 @@ export default function AttendanceCorrection() {
                         ? `${fmtTime(r.originalCheckInAt)} – ${fmtTime(r.originalCheckOutAt)}`
                         : (r.originalStatus ? r.originalStatus : 'Tidak ada data')}
                     </td>
-                    <td className="td whitespace-nowrap font-medium">{fmtTime(r.requestedCheckInAt)} – {fmtTime(r.requestedCheckOutAt)}</td>
+                    <td className="td whitespace-nowrap font-medium">
+                      {fmtTime(r.requestedCheckInAt)} – {fmtTime(r.requestedCheckOutAt)}
+                      {r.requestedCheckOutAt && jakartaDay(r.requestedCheckOutAt) !== r.date && <span className="text-[11px] text-slate-400"> (+1 hari)</span>}
+                    </td>
                     <td className="td max-w-[200px]">{r.reason}</td>
                     <td className="td max-w-[220px]">
                       <div>{r.evidence}</div>

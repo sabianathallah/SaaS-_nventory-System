@@ -58,6 +58,8 @@ class AttendanceCorrectionController {
     static async create(req, res, next) {
         try {
             const { date, checkInTime, checkOutTime, reason, evidence } = req.body;
+            // Pulang lewat tengah malam (mis. masuk 10.00, pulang 02.00 besoknya).
+            const checkOutNextDay = req.body.checkOutNextDay === true || req.body.checkOutNextDay === 'true';
 
             if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw { name: 'BadRequest', message: 'Tanggal wajib diisi (YYYY-MM-DD)' };
             const today = todayDateOnly();
@@ -69,7 +71,13 @@ class AttendanceCorrectionController {
             }
             if (!checkInTime || !TIME_RE.test(checkInTime)) throw { name: 'BadRequest', message: 'Jam masuk wajib diisi (HH:MM)' };
             if (checkOutTime && !TIME_RE.test(checkOutTime)) throw { name: 'BadRequest', message: 'Format jam pulang tidak valid (HH:MM)' };
-            if (checkOutTime && checkOutTime <= checkInTime) throw { name: 'BadRequest', message: 'Jam pulang harus setelah jam masuk' };
+            if (checkOutNextDay && !checkOutTime) throw { name: 'BadRequest', message: 'Jam pulang wajib diisi kalau pulang keesokan harinya' };
+            if (checkOutTime && !checkOutNextDay && checkOutTime <= checkInTime) {
+                throw { name: 'BadRequest', message: 'Jam pulang harus setelah jam masuk. Kalau pulang lewat tengah malam, centang "pulang keesokan harinya"' };
+            }
+            if (checkOutNextDay && checkOutTime >= checkInTime) {
+                throw { name: 'BadRequest', message: 'Durasi kerja lebih dari 24 jam tidak bisa diajukan' };
+            }
             if (!reason || !reason.trim()) throw { name: 'BadRequest', message: 'Alasan wajib diisi' };
             if (!evidence || !evidence.trim()) {
                 throw { name: 'BadRequest', message: 'Bukti wajib diisi (mis. jam chat/email kerja, commit, saksi, foto)' };
@@ -93,7 +101,9 @@ class AttendanceCorrectionController {
                     date,
                     attendanceId: attendance?.id ?? null,
                     requestedCheckInAt: jakartaDateTime(date, checkInTime),
-                    requestedCheckOutAt: checkOutTime ? jakartaDateTime(date, checkOutTime) : null,
+                    requestedCheckOutAt: checkOutTime
+                        ? jakartaDateTime(checkOutNextDay ? addDaysStr(date, 1) : date, checkOutTime)
+                        : null,
                     originalCheckInAt: attendance?.checkInAt ?? null,
                     originalCheckOutAt: attendance?.checkOutAt ?? null,
                     originalStatus: attendance?.status ?? null,

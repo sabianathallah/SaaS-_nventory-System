@@ -57,6 +57,19 @@ describe('POST /hris/attendance-corrections', () => {
     expect(res.status).toBe(400);
   });
 
+  test('accepts a check-out past midnight when flagged as next day', async () => {
+    const date = daysAgo(6);
+    const res = await submit(opsAuth(), { ...validBody(date), checkInTime: '10:17', checkOutTime: '03:00', checkOutNextDay: true });
+    expect(res.status).toBe(201);
+    expect(new Date(res.body.requestedCheckOutAt).toISOString())
+      .toBe(new Date(`${addDaysStr(date, 1)}T03:00:00+07:00`).toISOString());
+  });
+
+  test('rejects a next-day check-out that would exceed 24 hours', async () => {
+    const res = await submit(opsAuth(), { ...validBody(daysAgo(7)), checkInTime: '10:00', checkOutTime: '11:00', checkOutNextDay: true });
+    expect(res.status).toBe(400);
+  });
+
   test('creates a PENDING request without touching attendance', async () => {
     const date = daysAgo(2);
     const res = await submit(opsAuth(), validBody(date));
