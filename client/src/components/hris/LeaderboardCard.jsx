@@ -16,10 +16,10 @@ export default function LeaderboardCard({ icon: Icon, title, entries, unit, badg
       {!entries?.length ? (
         <p className="text-xs text-slate-400 py-2">Belum ada data bulan ini</p>
       ) : (
-      <div className="space-y-3">
+      <div className="space-y-3 max-h-[28rem] overflow-y-auto pr-1">
         {entries.map((e, i) => (
-          <div key={e.userId} className="flex items-center gap-2.5">
-            <span className="w-5 text-center text-xs font-bold text-slate-400 shrink-0">{MEDAL[i] ?? i + 1}</span>
+          <div key={e.userId} className={`flex items-center gap-2.5 ${e.eligible === false ? 'opacity-60' : ''}`}>
+            <span className="w-5 text-center text-xs font-bold text-slate-400 shrink-0">{e.eligible === false ? '–' : (MEDAL[i] ?? i + 1)}</span>
             <button
               type="button"
               onClick={() => onAvatarClick({ name: e.name, avatar: e.avatar })}

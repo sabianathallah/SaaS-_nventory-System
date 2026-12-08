@@ -268,7 +268,7 @@ export default function Reports() {
                   badgeClass="text-indigo-700 bg-indigo-50 border border-indigo-200"
                   barClass="bg-indigo-500" ringClass="border-indigo-200" fallbackClass="bg-indigo-50 text-indigo-700"
                   onAvatarClick={setLightboxUser}
-                  extra={(e) => <p className="text-[10px] text-slate-400 mt-0.5">rata-rata dari {e.scoredDays} hari kerja</p>}
+                  extra={(e) => <p className="text-[10px] text-slate-400 mt-0.5">rata-rata dari {e.scoredDays} hari kerja{e.eligible === false && leaderboard.scoring ? ` · belum masuk peringkat (min ${leaderboard.scoring.minDays} hari)` : ''}</p>}
                 />
               </div>
             )}

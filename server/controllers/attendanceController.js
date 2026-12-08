@@ -386,11 +386,11 @@ class AttendanceController {
             });
 
             const all = Array.from(byUser.values());
-            const mostLate = all.filter(u => u.lateCount > 0).sort((a, b) => b.lateCount - a.lateCount).slice(0, 5);
+            const mostLate = all.filter(u => u.lateCount > 0).sort((a, b) => b.lateCount - a.lateCount);
             const mostOnTime = all.filter(u => u.lateCount === 0 && u.onTimeCount > 0)
-                .sort((a, b) => b.onTimeCount - a.onTimeCount).slice(0, 5);
-            const mostAbsent = all.filter(u => u.absentCount > 0).sort((a, b) => b.absentCount - a.absentCount).slice(0, 5);
-            const mostSick = all.filter(u => u.sickCount > 0).sort((a, b) => b.sickCount - a.sickCount).slice(0, 5);
+                .sort((a, b) => b.onTimeCount - a.onTimeCount);
+            const mostAbsent = all.filter(u => u.absentCount > 0).sort((a, b) => b.absentCount - a.absentCount);
+            const mostSick = all.filter(u => u.sickCount > 0).sort((a, b) => b.sickCount - a.sickCount);
 
             // Ranking utama: rata-rata skor harian, tapi harus punya cukup hari
             // dulu — tanpa ini 2 hari @100 mengalahkan 20 hari @99. Ambangnya
@@ -399,13 +399,16 @@ class AttendanceController {
             // hari terhitung menang.
             const workdaysElapsed = countWorkdays(start, end < today ? end : today);
             const minDays = Math.max(1, Math.min(hrisSettings.leaderboardMinDays, workdaysElapsed));
-            const scoreboard = all.filter(u => u.scoredDays >= minDays)
+            // Semua karyawan yang punya hari terhitung ditampilkan; yang belum
+            // memenuhi minDays tetap masuk tapi ditaruh di bawah (eligible=false)
+            // supaya tidak ada yang "hilang" dari papan.
+            const scoreboard = all.filter(u => u.scoredDays > 0)
                 .map(({ userId, name, avatar, scoreSum, scoredDays }) => ({
                     userId, name, avatar, scoredDays,
                     score: Math.round(scoreSum / scoredDays),
+                    eligible: scoredDays >= minDays,
                 }))
-                .sort((a, b) => b.score - a.score || b.scoredDays - a.scoredDays)
-                .slice(0, 10);
+                .sort((a, b) => (b.eligible - a.eligible) || b.score - a.score || b.scoredDays - a.scoredDays);
 
             // Nilai skor ikut dikirim supaya penjelasan cara hitung di UI
             // transparan dan selalu sinkron dengan setting company.
