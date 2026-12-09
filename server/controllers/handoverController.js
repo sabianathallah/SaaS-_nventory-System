@@ -1,5 +1,6 @@
 'use strict';
-const { Handover, Handover_Item, User } = require('../models');
+const { Op } = require('sequelize');
+const { Handover, Handover_Item, User, sequelize } = require('../models');
 const { companyFilter, companyId } = require('../helpers/tenancy');
 const { destroyHandoverAttachment } = require('../helpers/cloudinary');
 
@@ -133,28 +134,48 @@ class HandoverController {
 
   static async addResi(req, res, next) {
     try {
-      const h = await Handover.findOne({ where: { id: req.params.id, ...companyFilter(req) } });
-      if (!h) throw { name: 'NotFound', message: 'Handover tidak ditemukan' };
-      if (h.status === 'CLOSED') throw { name: 'ValidationError', message: 'Sesi handover sudah ditutup, tidak bisa menambah resi' };
-
       const { resi } = req.body;
       if (!resi?.trim()) throw { name: 'ValidationError', message: 'Nomor resi wajib diisi' };
-
       const resiClean = resi.trim().toUpperCase();
 
-      const existing = await Handover_Item.findOne({
-        where: { HandoverId: h.id, resi: resiClean },
-      });
-      if (existing) throw { name: 'ValidationError', message: `Resi ${resiClean} sudah ada dalam dokumen ini` };
+      // Kunci baris handover (FOR UPDATE) supaya scan beruntun/bersamaan untuk
+      // handover yang sama diproses antre — tanpa ini dua request bisa sama-sama
+      // lolos cek duplikat lalu dua-duanya insert (resi dobel).
+      const item = await sequelize.transaction(async (t) => {
+        const h = await Handover.findOne({
+          where: { id: req.params.id, ...companyFilter(req) },
+          transaction: t,
+          lock: t.LOCK.UPDATE,
+        });
+        if (!h) throw { name: 'NotFound', message: 'Handover tidak ditemukan' };
+        if (h.status === 'CLOSED') throw { name: 'ValidationError', message: 'Sesi handover sudah ditutup, tidak bisa menambah resi' };
 
-      const item = await Handover_Item.create({
-        HandoverId: h.id,
-        resi: resiClean,
-        scannedAt: new Date(),
-        companyId: companyId(req),
+        const existing = await Handover_Item.findOne({
+          where: { HandoverId: h.id, resi: resiClean },
+          transaction: t,
+        });
+        if (existing) throw { name: 'ValidationError', message: `Resi ${resiClean} sudah ada dalam dokumen ini` };
+
+        const created = await Handover_Item.create({
+          HandoverId: h.id,
+          resi: resiClean,
+          scannedAt: new Date(),
+          companyId: companyId(req),
+        }, { transaction: t });
+        await h.update({ updatedBy: req.user.id }, { transaction: t });
+        return created;
       });
-      await h.update({ updatedBy: req.user.id });
-      res.status(201).json(item);
+
+      // Peringatan (tidak memblokir): resi yang sama sudah pernah diserahkan di HO lain.
+      const other = await Handover_Item.findOne({
+        where: { resi: resiClean, HandoverId: { [Op.ne]: item.HandoverId } },
+        include: [{ model: Handover, attributes: ['id', 'date', 'ekspedisi'], where: companyFilter(req) }],
+        order: [['scannedAt', 'DESC']],
+      });
+      const warning = other
+        ? `Resi ${resiClean} juga sudah ada di HO #${other.Handover.id} (${other.Handover.ekspedisi}, ${other.Handover.date})`
+        : null;
+      res.status(201).json({ ...item.toJSON(), warning });
     } catch (err) { next(err); }
   }
 

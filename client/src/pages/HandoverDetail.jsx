@@ -52,6 +52,7 @@ export default function HandoverDetail() {
   const [showAttachInput, setShowAttachInput] = useState(false)
   const [attachSaving, setAttachSaving]   = useState(false)
   const scanInputRef = useRef(null)
+  const pendingResiRef = useRef(new Set())
 
   const { data: handover, isLoading } = useQuery({
     queryKey: ['handover', id],
@@ -102,9 +103,10 @@ export default function HandoverDetail() {
 
   const addResiMutation = useMutation({
     mutationFn: ({ id: hid, resi }) => handoverApi.addResi(hid, resi),
-    onSuccess: (_h, { resi }) => {
+    onSuccess: (item, { resi }) => {
       qc.invalidateQueries({ queryKey: ['handover', id] })
       toast.success(`${resi} ditambahkan`)
+      if (item?.warning) toast(item.warning, { icon: '⚠️', duration: 6000 })
       setScanInput('')
       scanInputRef.current?.focus()
     },
@@ -179,7 +181,20 @@ export default function HandoverDetail() {
   function handleAddResi(resiRaw) {
     const resi = (resiRaw ?? scanInput).trim()
     if (!resi || !handover) return
-    addResiMutation.mutate({ id: handover.id, resi })
+    const key = resi.toUpperCase()
+    // Scanner eksternal bisa kirim kode yang sama 2x sangat cepat (double-scan).
+    // Tahan resi yang masih diproses & yang sudah ada di daftar.
+    if (pendingResiRef.current.has(key)) return
+    if (handover.Handover_Items?.some(it => it.resi === key)) {
+      toast.error(`Resi ${key} sudah ada dalam dokumen ini`)
+      setScanInput('')
+      return
+    }
+    pendingResiRef.current.add(key)
+    addResiMutation.mutate(
+      { id: handover.id, resi },
+      { onSettled: () => pendingResiRef.current.delete(key) },
+    )
   }
 
   function handleScanInput(e) {
