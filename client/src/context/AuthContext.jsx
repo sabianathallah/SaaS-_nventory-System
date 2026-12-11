@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useCallback, useEffect } from 'react'
 import { login as loginApi } from '../api'
 import api from '../api/axios'
+import { keepSessionAlive } from '../api/session'
 import { INVENTORY_ACCESS } from '../utils/access'
 
 
@@ -31,6 +32,28 @@ export function AuthProvider({ children }) {
       })
       .catch((err) => { if (err?.response?.status === 401) signOut() })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Perpanjang sesi selama user aktif (lihat api/session.js)
+  const loggedIn = !!user
+  useEffect(() => {
+    if (!loggedIn) return
+    let last = 0
+    const onActivity = () => {
+      if (document.visibilityState === 'hidden') return
+      const now = Date.now()
+      if (now - last < 60_000) return
+      last = now
+      keepSessionAlive()
+    }
+    const events = ['pointerdown', 'keydown', 'focus']
+    events.forEach(e => window.addEventListener(e, onActivity, { passive: true }))
+    document.addEventListener('visibilitychange', onActivity)
+    onActivity()
+    return () => {
+      events.forEach(e => window.removeEventListener(e, onActivity))
+      document.removeEventListener('visibilitychange', onActivity)
+    }
+  }, [loggedIn])
 
   const signIn = useCallback(async (email, password) => {
     const res = await loginApi({ email, password })
