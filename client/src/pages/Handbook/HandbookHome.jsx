@@ -2,6 +2,10 @@ import { useNavigate } from 'react-router-dom'
 import { ChevronRight, BookMarked, Building2, Mail, Phone, MapPin } from 'lucide-react'
 import logoPreface from '../../assets/logo-preface.jpeg'
 import { CONTACT_INFO } from './data/constants'
+import { allPolicies } from './data/policies'
+
+const POLICY_COUNT = allPolicies.length
+const CATEGORY_COUNT = new Set(allPolicies.map(p => p.category)).size
 
 export default function HandbookHome() {
   const navigate = useNavigate()
@@ -51,7 +55,7 @@ export default function HandbookHome() {
             <BookMarked size={18} />
           </div>
           <p className="text-sm font-bold text-slate-800">Kebijakan Perusahaan</p>
-          <p className="text-xs text-slate-400 mt-1">10 kebijakan di 7 kategori — cuti, lembur, kode etik, dan lainnya.</p>
+          <p className="text-xs text-slate-400 mt-1">{POLICY_COUNT} kebijakan di {CATEGORY_COUNT} kategori — cuti, lembur, kode etik, dan lainnya.</p>
         </button>
         <button
           type="button"

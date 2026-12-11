@@ -20,7 +20,7 @@ export const COLORS = {
 
   // Background Colors
   bgPrimary: "#FFFFFF",
-  bgIvory: "#FFFFF0",
+  bgSecondary: "#F9FAFB",
   bgCard: "#FFFFFF",
   bgHover: "#F9FAFB",
 
