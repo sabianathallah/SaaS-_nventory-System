@@ -1,11 +1,11 @@
 'use strict';
 const { Op } = require('sequelize');
-const { Attendance, Shift, OfficeLocation, User, WfaRequest, LateExcuseRequest, SickLeaveRequest } = require('../models');
+const { Attendance, Shift, OfficeLocation, User, WfaRequest, LateExcuseRequest, SickLeaveRequest, LeaveRequest } = require('../models');
 const { companyFilter, companyId } = require('../helpers/tenancy');
 const { paginate, buildFilter, paginatedResponse } = require('../helpers/queryHelper');
 const { distanceInMeters } = require('../helpers/geo');
 const { userHasPermission } = require('../helpers/permCheck');
-const { todayDateOnly, nowPartsInJakarta, addDaysStr, weekdayOf } = require('../helpers/timezone');
+const { todayDateOnly, nowPartsInJakarta, partsInJakarta, addDaysStr, weekdayOf } = require('../helpers/timezone');
 const { lateSeverity } = require('../helpers/lateSeverity');
 const { dailyScore } = require('../helpers/attendanceScore');
 const { getHrisSettings, fmtMinutes, MAX_SCORE } = require('../helpers/hrisSettings');
@@ -17,17 +17,6 @@ const USER_ATTRS = ['id', 'name', 'email', 'divisi'];
 // jadi snapshot-nya dibatalkan. Ditempel ke setiap update admin/reviewer yang
 // memengaruhi skor.
 const CLEAR_SCORE_SNAPSHOT = { scoreSnapshot: null, scoreSnapshotAt: null };
-
-// Jumlah hari Senin-Jumat dalam rentang tanggal (inklusif). Weekend dianggap
-// libur, sama seperti auto-absen.
-function countWorkdays(startDate, endDate) {
-    let count = 0;
-    for (let d = startDate; d <= endDate; d = addDaysStr(d, 1)) {
-        const wd = weekdayOf(d);
-        if (wd !== 0 && wd !== 6) count += 1;
-    }
-    return count;
-}
 
 async function resolveOfficeLocation(req, lat, lng) {
     const locations = await OfficeLocation.findAll({ where: { ...companyFilter(req) } });
@@ -385,6 +374,62 @@ class AttendanceController {
                 getUser(r.userId, r.user).sickCount += 1;
             });
 
+            // Hari kerja yang tidak ada presensinya sama sekali tetap dinilai 0
+            // (bolong = absen), supaya rata-rata tidak cuma dihitung dari hari
+            // yang hadir. Rentangnya dari tanggal 1 (atau tanggal akun dibuat
+            // untuk karyawan baru) sampai kemarin; hari ini baru dihitung kalau
+            // sudah check-in. Cuti/sakit/WFA disetujui = netral, Sabtu/Minggu
+            // libur. Hanya untuk karyawan aktif yang bershift atau pernah absen
+            // bulan ini, supaya akun non-karyawan tidak ikut muncul.
+            const lastClosed = addDaysStr(today, -1);
+            const periodEnd = end < lastClosed ? end : lastClosed;
+            if (periodEnd >= start) {
+                const rowUserIds = [...byUser.keys()];
+                const [employees, leaves, wfas] = await Promise.all([
+                    User.findAll({
+                        where: {
+                            isActive: true, ...companyFilter(req),
+                            [Op.or]: [{ shiftId: { [Op.ne]: null } }, { id: rowUserIds }],
+                        },
+                        attributes: ['id', 'name', 'avatar', 'createdAt'],
+                    }),
+                    LeaveRequest.findAll({
+                        where: { status: 'APPROVED', startDate: { [Op.lte]: periodEnd }, endDate: { [Op.gte]: start }, ...companyFilter(req) },
+                        attributes: ['userId', 'startDate', 'endDate'],
+                    }),
+                    WfaRequest.findAll({
+                        where: { status: 'APPROVED', date: { [Op.between]: [start, periodEnd] }, ...companyFilter(req) },
+                        attributes: ['userId', 'date'],
+                    }),
+                ]);
+
+                const covered = new Set(); // `${userId}_${date}` yang sudah punya record / izin resmi
+                rows.forEach(r => r.userId && covered.add(`${r.userId}_${r.date}`));
+                sickRows.forEach(r => r.userId && covered.add(`${r.userId}_${r.date}`));
+                wfas.forEach(w => covered.add(`${w.userId}_${w.date}`));
+                leaves.forEach(l => {
+                    const from = l.startDate > start ? l.startDate : start;
+                    const to = l.endDate < periodEnd ? l.endDate : periodEnd;
+                    for (let d = from; d <= to; d = addDaysStr(d, 1)) covered.add(`${l.userId}_${d}`);
+                });
+
+                employees.forEach(u => {
+                    const c = partsInJakarta(new Date(u.createdAt));
+                    const joined = `${c.year}-${String(c.month).padStart(2, '0')}-${String(c.day).padStart(2, '0')}`;
+                    const from = joined > start ? joined : start;
+                    let missing = 0;
+                    for (let d = from; d <= periodEnd; d = addDaysStr(d, 1)) {
+                        const wd = weekdayOf(d);
+                        if (wd === 0 || wd === 6 || covered.has(`${u.id}_${d}`)) continue;
+                        missing += 1;
+                    }
+                    if (!missing) return;
+                    const cur = getUser(u.id, u);
+                    cur.absentCount += missing;
+                    cur.scoredDays += missing; // skor 0, jadi scoreSum tidak bertambah
+                });
+            }
+
             const all = Array.from(byUser.values());
             const mostLate = all.filter(u => u.lateCount > 0).sort((a, b) => b.lateCount - a.lateCount);
             const mostOnTime = all.filter(u => u.lateCount === 0 && u.onTimeCount > 0)
@@ -392,23 +437,15 @@ class AttendanceController {
             const mostAbsent = all.filter(u => u.absentCount > 0).sort((a, b) => b.absentCount - a.absentCount);
             const mostSick = all.filter(u => u.sickCount > 0).sort((a, b) => b.sickCount - a.sickCount);
 
-            // Ranking utama: rata-rata skor harian, tapi harus punya cukup hari
-            // dulu — tanpa ini 2 hari @100 mengalahkan 20 hari @99. Ambangnya
-            // dibatasi ke jumlah hari kerja yang sudah lewat bulan itu, supaya
-            // awal bulan papannya tidak kosong. Tie-break: yang lebih banyak
-            // hari terhitung menang.
-            const workdaysElapsed = countWorkdays(start, end < today ? end : today);
-            const minDays = Math.max(1, Math.min(hrisSettings.leaderboardMinDays, workdaysElapsed));
-            // Semua karyawan yang punya hari terhitung ditampilkan; yang belum
-            // memenuhi minDays tetap masuk tapi ditaruh di bawah (eligible=false)
-            // supaya tidak ada yang "hilang" dari papan.
+            // Ranking: rata-rata skor harian dari semua hari terhitung (termasuk
+            // hari bolong = 0). Karena hari bolong ikut membagi, tidak perlu lagi
+            // batas minimal hari. Tie-break: yang lebih banyak hari terhitung.
             const scoreboard = all.filter(u => u.scoredDays > 0)
                 .map(({ userId, name, avatar, scoreSum, scoredDays }) => ({
                     userId, name, avatar, scoredDays,
                     score: Math.round(scoreSum / scoredDays),
-                    eligible: scoredDays >= minDays,
                 }))
-                .sort((a, b) => (b.eligible - a.eligible) || b.score - a.score || b.scoredDays - a.scoredDays);
+                .sort((a, b) => b.score - a.score || b.scoredDays - a.scoredDays);
 
             // Nilai skor ikut dikirim supaya penjelasan cara hitung di UI
             // transparan dan selalu sinkron dengan setting company.
@@ -421,7 +458,6 @@ class AttendanceController {
                 'workShortTier1Max', 'workShortTier2Max', 'workOvertimeMinMinutes', 'minWorkMinutes',
             ];
             const scoring = Object.fromEntries(SCORING_KEYS.map(k => [k, hrisSettings[k]]));
-            scoring.minDays = minDays;
 
             res.json({ scoreboard, scoring, mostLate, mostOnTime, mostAbsent, mostSick });
         } catch (err) { next(err); }

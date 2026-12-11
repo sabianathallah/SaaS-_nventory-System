@@ -4,7 +4,7 @@ import toast from 'react-hot-toast'
 import { hrisApi } from '../../../api'
 import { useCompanyGuard } from '../../../hooks/useCompanyGuard'
 import CompanyRequiredBanner from '../../../components/CompanyRequiredBanner'
-import { Timer, AlarmClock, Medal, Hourglass, Trophy, History } from 'lucide-react'
+import { Timer, AlarmClock, Medal, Hourglass, History } from 'lucide-react'
 
 const MAX_SCORE = 200
 
@@ -231,29 +231,6 @@ export default function WorkPolicy() {
               f.hint ?? (f.overtime
                 ? 'ambang menit lembur; poin boleh di atas durasi penuh'
                 : 'batas menit kurang dari target')))}
-          </div>
-        </div>
-
-        <div className="card p-5">
-          <div className="flex items-center gap-2 mb-1">
-            <Trophy size={15} className="text-emerald-500" />
-            <p className="text-sm font-semibold text-slate-800">Syarat Masuk Papan Skor</p>
-          </div>
-          <p className="text-xs text-slate-400 mb-3 leading-relaxed">
-            Skor leaderboard adalah rata-rata harian, jadi yang datanya cuma beberapa hari bisa
-            mengalahkan yang konsisten sebulan. Minimum hari ini menyaringnya. Otomatis dibatasi ke
-            jumlah hari kerja yang sudah lewat, jadi awal bulan papannya tetap ada isinya.
-          </p>
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-sm text-slate-700">Minimum hari terhitung</p>
-              <p className="text-[11px] text-slate-400">0 = semua orang masuk papan skor</p>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <input type="number" min="0" max="31" className="input w-20" value={scores.leaderboardMinDays}
-                onChange={e => setScores(s => ({ ...s, leaderboardMinDays: e.target.value }))} />
-              <span className="text-[11px] text-slate-400">hari</span>
-            </div>
           </div>
         </div>
 

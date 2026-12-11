@@ -411,7 +411,7 @@ export default function Attendance() {
                 badgeClass="text-indigo-700 bg-indigo-50 border border-indigo-200"
                 barClass="bg-indigo-500" ringClass="border-indigo-200" fallbackClass="bg-indigo-50 text-indigo-700"
                 onAvatarClick={setLightboxUser}
-                extra={(e) => <p className="text-[10px] text-slate-400 mt-0.5">rata-rata dari {e.scoredDays} hari kerja{e.eligible === false && leaderboard.scoring ? ` · belum masuk peringkat (min ${leaderboard.scoring.minDays} hari)` : ''}</p>}
+                extra={(e) => <p className="text-[10px] text-slate-400 mt-0.5">rata-rata dari {e.scoredDays} hari kerja</p>}
               />
               {leaderboard.scoring && (
                 <div className="mt-2 rounded-lg border border-slate-100 bg-slate-50/60 px-3.5 py-2.5">
@@ -448,9 +448,9 @@ export default function Attendance() {
                     {leaderboard.scoring.workDurationWeight > 0
                       ? ` (${100 - leaderboard.scoring.workDurationWeight}% jam datang + ${leaderboard.scoring.workDurationWeight}% lama jam kerja)`
                       : ''}
-                    {leaderboard.scoring.minDays > 1
-                      ? `, dan baru masuk papan skor setelah punya minimal ${leaderboard.scoring.minDays} hari terhitung.`
-                      : '.'}
+.
+                    {' '}Semua hari kerja Senin–Jumat sejak tanggal 1 (atau sejak tanggal bergabung) sampai kemarin ikut dihitung:
+                    hari tanpa presensi bernilai 0, sedangkan cuti, sakit, dan WFA yang disetujui tidak dihitung. Hari ini baru masuk setelah check-in.
                     {' '}Skor tiap hari dibekukan tengah malam, jadi perubahan aturan tidak mengubah hari yang sudah lewat.
                   </p>
                 </div>
