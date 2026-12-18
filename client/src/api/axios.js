@@ -41,7 +41,16 @@ let _redirectingToLogin = false
 
 api.interceptors.response.use(
   (res) => res,
-  (err) => {
+  async (err) => {
+    const status = err.response?.status
+    const retryable = [502, 503, 504].includes(status)
+    const method = String(err.config?.method || 'get').toLowerCase()
+    const retryCount = err.config?.__retryCount || 0
+    if (retryable && ['get', 'head', 'options'].includes(method) && retryCount < 2) {
+      err.config.__retryCount = retryCount + 1
+      await new Promise(r => setTimeout(r, 400 * (retryCount + 1)))
+      return api(err.config)
+    }
     if (err.code === 'ECONNABORTED' || err.message?.includes('timeout')) {
       toast.error('Request timeout — server tidak merespons. Coba lagi.')
       return Promise.reject(err)

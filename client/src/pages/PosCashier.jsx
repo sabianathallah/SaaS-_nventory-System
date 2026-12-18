@@ -55,7 +55,7 @@ function parseDiscount(text, base) {
 }
 const num = (s) => Number(String(s || '').replace(/[^\d]/g, '')) || 0
 // nama tampilan di kasir: merek tidak perlu diulang di setiap kartu
-const shortName = (n) => String(n || '').replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/\s+PREFACE\s+-\s+/i, ' · ').replace(/\s+PREFACE$/i, '').trim()
+const shortName = (n) => String(n || '').replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/\s+MIRACLE(?:\s+x\s+PREFACE)?\s+-\s+/i, ' · ').replace(/\s+MIRACLE(?:\s+x\s+PREFACE)?$/i, '').trim()
 const initials = (n) => shortName(n).split(/[\s·-]+/).filter(Boolean).slice(-2).map(w => w[0]).join('').toUpperCase()
 const lineName = (n) => shortName(n).split('·').pop().trim()
 const digits = (s) => String(s || '').replace(/\D/g, '')
@@ -691,7 +691,7 @@ function Screen({ children, onBack, title, right }) {
         <div className="w-8 h-8 rounded-lg bg-brand text-white flex items-center justify-center"><Store size={16} /></div>
         <div className="leading-tight min-w-0">
           <p className="font-bold text-slate-900 truncate">{title || 'Kasir'}</p>
-          <p className="text-[11px] text-slate-400">Kasir Preface</p>
+          <p className="text-[11px] text-slate-400">Kasir Miracle × Preface</p>
         </div>
         <div className="ml-auto flex items-center gap-1.5">{right}</div>
       </div>
