@@ -401,7 +401,7 @@ function Done({ d }) {
         <div className="flex-1 pd-in">
           <p className="text-sm font-bold tracking-[.4em] text-black/50">PAYMENT SUCCESSFUL</p>
           <p className="text-[110px] leading-[.88] uppercase mt-3" style={HEAD}>Thank you{name ? <>,<br />{name}</> : ''}</p>
-          <p className="text-3xl uppercase mt-4" style={HEAD}>for copping Miracle × Preface ★</p>
+          <p className="text-3xl uppercase mt-4" style={HEAD}>for copping Miracle × Preface</p>
           {d.change > 0 && <p className="mt-8 text-2xl">Change <b className="tabular-nums">{rp(d.change)}</b></p>}
           <p className="mt-3 text-lg text-black/60">Your receipt is printed by the cashier · follow <b className="text-black">@miraclemates × @prefacewearhouse</b></p>
         </div>
