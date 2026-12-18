@@ -289,7 +289,7 @@ function Idle({ catalog, imgs, event }) {
       <div className="absolute inset-0 bg-gradient-to-t from-[#0c0c0c] via-[#0c0c0c]/40 to-[#0c0c0c]/70" />
       <div className="relative mt-auto px-10 pb-14 pd-in">
         <p className="text-sm font-bold tracking-[.4em] text-white/60">{(event?.name || 'POP UP').toUpperCase()}</p>
-        <p className="text-[120px] leading-[.9] uppercase" style={HEAD}>Welcome to<br />Miracle × Preface ★</p>
+        <p className="text-[120px] leading-[.9] uppercase" style={HEAD}>Welcome to<br />Miracle × Preface </p>
         <p className="mt-5 text-lg text-white/70">Pick your favorites, our cashier is ready to help. <span className="text-white">Follow @miraclemates × @prefacewearhouse</span></p>
       </div>
     </div>
@@ -358,7 +358,7 @@ function Cart({ s, imgs, qris }) {
             <div className="space-y-3 text-lg">
               {!pay && (
                 <div className="mb-6">
-                  <p className="text-4xl uppercase leading-none" style={HEAD}>Double-check ★</p>
+                  <p className="text-4xl uppercase leading-none" style={HEAD}>Double-check</p>
                   <p className="mt-2 text-base text-black/60">Make sure the items, sizes and quantities are right before you pay.</p>
                 </div>
               )}
