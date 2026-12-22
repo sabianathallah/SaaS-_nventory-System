@@ -7,7 +7,7 @@ import { subscribeDisplay } from '../pos/display'
 import { watchRemote } from '../pos/displayRemote'
 import { posHttp } from '../pos/sync'
 import { QRCode } from 'react-qr-code'
-import logo from '../assets/prefacemiracle-receipt.png?inline'
+import logo from '../assets/logo-preface-receipt.png?inline'
 
 // Layar pelanggan (jendela kedua di laptop kasir -> monitor / iPad). Hanya menampilkan, tidak ada input.
 // Semua teks yang dibaca pembeli berbahasa Inggris.
@@ -15,7 +15,7 @@ import logo from '../assets/prefacemiracle-receipt.png?inline'
 // Perangkat lain (/pos/layar, iPad): masukkan kode dari laptop kasir, keadaan di-relay server (butuh internet);
 // katalog & foto diunduh sendiri lalu disimpan di perangkat ini.
 const rp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID')
-const shortName = (n) => String(n || '').replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/\s+MIRACLE(?:\s+x\s+PREFACE)?\s+-\s+/i, ' · ').replace(/\s+MIRACLE(?:\s+x\s+PREFACE)?$/i, '').trim()
+const shortName = (n) => String(n || '').replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/^\s*(?:MIRACLE\s*[x×]\s*)?PREFACE\s*-\s*/i, '').replace(/^\s*(?:MIRACLE\s*[x×]\s*)?PREFACE\s*$/i, '').replace(/\s+(?:MIRACLE\s*[x×]\s*)?PREFACE\s*$/i, '').trim()
 const lineName = (n) => shortName(n).split('·').pop().trim()
 const firstName = (n) => String(n || '').trim().split(/\s+/)[0] || ''
 const METHOD = { CASH: 'Cash', QRIS: 'QRIS', TRANSFER: 'Transfer', EDC: 'Card', OTHER: 'Other', VOUCHER: 'Coupon' }
@@ -53,7 +53,7 @@ export function PosRemoteDisplay() {
   const [params] = useSearchParams()
   const [code, setCode] = useState(() => params.get('code') || readCode())
   const [error, setError] = useState(null)
-  useEffect(() => { document.title = 'Customer Display · Miracle × Preface' }, [])
+  useEffect(() => { document.title = 'Customer Display · Preface' }, [])
   if (!code) return <CodeEntry error={error} onSubmit={(c) => { writeCode(c); setError(null); setCode(c) }} />
   return <PosDisplay remoteCode={code} onRemoteError={(e) => { writeCode(''); setError(e); setCode('') }} />
 }
@@ -66,7 +66,7 @@ function CodeEntry({ onSubmit, error }) {
   return (
     <div className="fixed inset-0 bg-[#0c0c0c] text-white flex items-center justify-center p-6" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
       <form className="w-full max-w-sm text-center" onSubmit={e => { e.preventDefault(); if (/^\d{4}$/.test(v)) onSubmit(v) }}>
-        <img src={logo} alt="MIRACLE × PREFACE" className="h-16 mx-auto object-contain" style={{ filter: 'grayscale(1) invert(1)', mixBlendMode: 'screen' }} />
+        <img src={logo} alt="PREFACE" className="h-9 mx-auto" style={{ filter: 'invert(1)' }} />
         <p className="mt-8 text-2xl font-bold">Layar pelanggan</p>
         <p className="mt-2 text-sm text-white/60">Di laptop kasir klik <b className="text-white">Layar pelanggan</b> → <b className="text-white">iPad / perangkat lain</b>, lalu ketik kode 4 digit di sini.</p>
         <input autoFocus inputMode="numeric" pattern="[0-9]*" maxLength={4} value={v} onChange={e => setV(e.target.value.replace(/\D/g, '').slice(0, 4))}
@@ -143,7 +143,7 @@ export default function PosDisplay({ remoteCode, onRemoteError }) {
   }, [remoteCode, eventId])
 
   useEffect(() => {
-    document.title = 'Customer Display · Miracle × Preface'
+    document.title = 'Customer Display · Preface'
     if (remoteCode) return
     const loadAssets = async () => {
       const cat = await getItem('kv', `catalog:${eventId}`).catch(() => null)
@@ -244,7 +244,7 @@ export default function PosDisplay({ remoteCode, onRemoteError }) {
             <p className="mt-3 text-sm text-black/70 leading-relaxed">Browser ini tidak mengizinkan layar penuh. Pakai cara ini:<br />
               1. Tap tombol <b>Share</b> (kotak panah ke atas) di Safari<br />
               2. Pilih <b>Add to Home Screen</b> → <b>Add</b><br />
-              3. Buka <b>Miracle × Preface</b> dari ikon di Home Screen — tampil penuh tanpa bar Safari</p>
+              3. Buka <b>Preface</b> dari ikon di Home Screen — tampil penuh tanpa bar Safari</p>
             <button className="mt-6 h-11 px-6 rounded-full bg-black text-white font-semibold" onClick={() => setFsHelp(false)}>Mengerti</button>
           </div>
         </div>
@@ -256,8 +256,8 @@ export default function PosDisplay({ remoteCode, onRemoteError }) {
 function Brand({ dark }) {
   return (
     <div className="relative z-10 flex items-center justify-between px-10 pt-8">
-      <img src={logo} alt="MIRACLE × PREFACE" className="h-16 object-contain" style={dark ? { mixBlendMode: 'multiply' } : { filter: 'grayscale(1) invert(1)', mixBlendMode: 'screen' }} />
-      <span className={`text-sm font-semibold tracking-[.25em] ${dark ? 'text-black/60' : 'text-white/60'}`}>@MIRACLEMATES × @PREFACEWEARHOUSE</span>
+      <img src={logo} alt="PREFACE" className="h-9" style={{ filter: dark ? 'none' : 'invert(1)' }} />
+      <span className={`text-sm font-semibold tracking-[.25em] ${dark ? 'text-black/60' : 'text-white/60'}`}>@PREFACEWEARHOUSE</span>
     </div>
   )
 }
@@ -289,8 +289,8 @@ function Idle({ catalog, imgs, event }) {
       <div className="absolute inset-0 bg-gradient-to-t from-[#0c0c0c] via-[#0c0c0c]/40 to-[#0c0c0c]/70" />
       <div className="relative mt-auto px-10 pb-14 pd-in">
         <p className="text-sm font-bold tracking-[.4em] text-white/60">{(event?.name || 'POP UP').toUpperCase()}</p>
-        <p className="text-[120px] leading-[.9] uppercase" style={HEAD}>Welcome to<br />Miracle × Preface </p>
-        <p className="mt-5 text-lg text-white/70">Pick your favorites, our cashier is ready to help. <span className="text-white">Follow @miraclemates × @prefacewearhouse</span></p>
+        <p className="text-[120px] leading-[.9] uppercase" style={HEAD}>Welcome to<br />Preface </p>
+        <p className="mt-5 text-lg text-white/70">Pick your favorites, our cashier is ready to help. <span className="text-white">Follow @prefacewearhouse</span></p>
       </div>
     </div>
   )
@@ -401,9 +401,9 @@ function Done({ d }) {
         <div className="flex-1 pd-in">
           <p className="text-sm font-bold tracking-[.4em] text-black/50">PAYMENT SUCCESSFUL</p>
           <p className="text-[110px] leading-[.88] uppercase mt-3" style={HEAD}>Thank you{name ? <>,<br />{name}</> : ''}</p>
-          <p className="text-3xl uppercase mt-4" style={HEAD}>for copping Miracle × Preface</p>
+          <p className="text-3xl uppercase mt-4" style={HEAD}>for copping Preface ★</p>
           {d.change > 0 && <p className="mt-8 text-2xl">Change <b className="tabular-nums">{rp(d.change)}</b></p>}
-          <p className="mt-3 text-lg text-black/60">Your receipt is printed by the cashier · follow <b className="text-black">@miraclemates × @prefacewearhouse</b></p>
+          <p className="mt-3 text-lg text-black/60">Your receipt is printed by the cashier · follow <b className="text-black">@prefacewearhouse</b></p>
         </div>
         {later && (
           <div className="w-[38%] min-w-[320px] bg-black text-white rounded-3xl p-10 text-center pd-pop">

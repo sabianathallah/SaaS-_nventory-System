@@ -2,21 +2,21 @@
 // Jalan tanpa internet; printer thermal di Mac tampil sebagai printer biasa.
 // Logo hitam-putih di-inline (data URI) supaya ikut tercetak walau offline.
 // Printer thermal hanya hitam: semua garis/teks hitam pekat, tanpa abu-abu atau gradasi.
-import logo from '../assets/prefacemiracle-receipt.png?inline'
+import logo from '../assets/logo-preface-receipt.png?inline'
 
 const num = (n) => Number(n || 0).toLocaleString('id-ID')
 const rp = (n) => 'Rp' + num(n)
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 const METHOD = { CASH: 'Tunai', QRIS: 'QRIS', TRANSFER: 'Transfer', EDC: 'Kartu (EDC)', OTHER: 'Lainnya', VOUCHER: 'Kupon Event' }
-const HANDLE = 'miraclemates x prefacewearhouse'
+const HANDLE = '@prefacewearhouse'
 const STAR = '&#9733;'
 
 // 80 mm = ukuran kertas struk POS standar (area cetak ± 72 mm); 58 mm untuk printer portabel
 export const DEFAULT_RECEIPT = { widthMm: 80, fontPx: 12, style: 'minimal', showCashier: false }
 export const RECEIPT_STYLES = [['minimal', 'Minimalis'], ['street', 'Streetwear']]
 
-// "MIRACLE x PREFACE - QUEENPIN" -> "QUEENPIN": merek sudah ada di logo, nama jadi muat satu baris
-const shortName = (n) => String(n || '').replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/\s+MIRACLE x PREFACE\s+-\s+/i, ' · ').replace(/\s+MIRACLE x PREFACE$/i, '').trim()
+
+const shortName = (n) => String(n || '').replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/^\s*(?:MIRACLE\s*[x×]\s*)?PREFACE\s*-\s*/i, '').replace(/^\s*(?:MIRACLE\s*[x×]\s*)?PREFACE\s*$/i, '').replace(/\s+(?:MIRACLE\s*[x×]\s*)?PREFACE\s*$/i, '').trim()
 const firstName = (n) => String(n || '').trim().split(/\s+/)[0] || ''
 
 // Barcode Code 39 dari nomor struk (huruf besar, angka, '-'); bisa di-scan untuk mencari transaksi.
@@ -89,7 +89,7 @@ function minimal(order, { event, settings, cashierName }) {
     swapOf && ['Tukar dari', swapOf], settings.showCashier && cashierName && ['Kasir', cashierName]].filter(Boolean)
   return `<!doctype html><html><head><meta charset="utf-8"><style>${pageCss(w, f, '"Helvetica Neue", Helvetica, Arial, sans-serif')}
     body { padding: 6mm 5mm 8mm; }
-    .logo { display: block; width: 54%; height: auto; margin: 0 auto; object-fit: contain; image-rendering: auto; }
+    .logo { display: block; width: 54%; margin: 0 auto; image-rendering: pixelated; }
     .handle { margin-top: 6px; font-size: ${f - 1}px; letter-spacing: .12em; }
     .star { margin: 10px 0; display: flex; align-items: center; gap: 8px; font-size: ${f - 3}px; }
     .star::before, .star::after { content: ""; flex: 1; border-top: 1px solid #000; }
@@ -119,7 +119,7 @@ function minimal(order, { event, settings, cashierName }) {
     .pick .code { display: block; font-size: ${f + 14}px; font-weight: 800; letter-spacing: .08em; line-height: 1.15; }
     .pick .hint { display: block; font-size: ${f - 3}px; letter-spacing: .05em; }
   </style></head><body>
-    <img class="logo" src="${logo}" alt="MIRACLE X PREFACE">
+    <img class="logo" src="${logo}" alt="PREFACE">
     <div class="c handle">${HANDLE}</div>
     <div class="star">${STAR}</div>
     ${event?.name ? `<div class="c event">${esc(event.name)}</div>` : ''}
@@ -171,11 +171,11 @@ function street(order, { event, settings, cashierName }) {
         ${i.discount ? `<div class="row tags"><span>DISKON</span><span>-${num(i.discount)}</span></div>` : ''}
       </div>
     </div>`).join('')
-  const strip = Array(6).fill(`MIRACLE X PREFACE ${STAR}`).join(' ')
+  const strip = Array(6).fill(`PREFACE ${STAR}`).join(' ')
   return `<!doctype html><html><head><meta charset="utf-8"><style>${pageCss(w, f, '"Helvetica Neue", Helvetica, Arial, sans-serif')}
     body { padding: 4mm 4mm 7mm; }
     .cond { font-family: Impact, "Haettenschweiler", "Arial Narrow", "Helvetica Neue", sans-serif; font-weight: 400; letter-spacing: .01em; }
-    .logo { display: block; width: 86%; height: auto; margin: 0 auto; object-fit: contain; image-rendering: auto; }
+    .logo { display: block; width: 86%; margin: 0 auto; image-rendering: pixelated; }
     .handle { font-size: ${f}px; font-weight: 800; letter-spacing: .08em; margin-top: 4px; }
     .strip { margin: 8px -4mm; padding: 3px 0; background: #000; color: #fff; white-space: nowrap; overflow: hidden;
              font-size: ${f - 2}px; font-weight: 800; letter-spacing: .3em; text-align: center; }
@@ -206,7 +206,7 @@ function street(order, { event, settings, cashierName }) {
     .pick .code { font-family: Impact, "Arial Narrow", sans-serif; font-size: ${f + 22}px; line-height: 1; letter-spacing: .04em; }
     .bc { margin: 10px 2% 0; } .bcn { display: flex; justify-content: space-between; font-size: ${f - 3}px; font-weight: 800; letter-spacing: .2em; margin-top: 2px; }
   </style></head><body>
-    <img class="logo" src="${logo}" alt="MIRACLE X PREFACE">
+    <img class="logo" src="${logo}" alt="PREFACE">
     <div class="c handle">${HANDLE}</div>
     <div class="strip">${strip}</div>
     <div class="drop">
@@ -234,7 +234,7 @@ function street(order, { event, settings, cashierName }) {
     <div class="ty">
       <div class="s">${STAR} THANK YOU ${STAR}</div>
       <div class="big">${name ? esc(firstName(name)) : 'FOR COPPING'}</div>
-      <div class="s" style="margin-top:4px">${name ? 'FOR COPPING MIRACLE x PREFACE' : 'MIRACLE X PREFACE'}</div>
+      <div class="s" style="margin-top:4px">${name ? 'FOR COPPING PREFACE' : 'PREFACE'}</div>
     </div>
     ${foot ? `<div class="c foot">${esc(foot)}</div>` : ''}
     <div class="bc">${code39Svg(order.orderNumber, 40)}</div>
