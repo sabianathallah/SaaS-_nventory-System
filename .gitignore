@@ -3,3 +3,4 @@
 server/.DS_Store
 server/uploads/**
 !server/uploads/**/.gitkeep
+.env*
